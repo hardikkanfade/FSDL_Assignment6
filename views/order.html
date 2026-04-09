@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Savor | Order Tracking</title>
+  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --primary: #FF6B6B;
+      --primary-dark: #E85D5D;
+      --secondary: #4ECDC4;
+      --dark: #2B2D42;
+      --light: #F7F9F9;
+      --surface: #FFFFFF;
+      --gray: #8D99AE;
+      --radius-sm: 8px;
+      --radius-lg: 24px;
+      --shadow-sm: 0 4px 15px rgba(0,0,0,0.05);
+      --transition: all 0.3s ease;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+    body { background-color: var(--light); color: var(--dark); line-height: 1.6; display: flex; flex-direction: column; min-height: 100vh;}
+
+    .navbar { display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 5%; background: var(--surface); box-shadow: var(--shadow-sm); }
+    .brand { font-size: 1.5rem; font-weight: 800; text-decoration: none; color: var(--primary); }
+
+    .container { max-width: 600px; margin: 3rem auto; padding: 0 5%; flex-grow: 1; width: 100%;}
+    
+    .tracking-card { background: var(--surface); padding: 2.5rem; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); text-align: center; }
+    .order-id { color: var(--gray); font-size: 0.9rem; font-weight: 600; margin-bottom: 1rem; letter-spacing: 1px;}
+    .eta-display { font-size: 3rem; font-weight: 800; color: var(--dark); margin: 1rem 0; }
+    .eta-label { color: var(--primary); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; font-size: 0.9rem; }
+
+    .status-steps {
+      display: flex;
+      justify-content: space-between;
+      margin: 3rem 0;
+      position: relative;
+    }
+
+    .status-steps::before {
+      content: '';
+      position: absolute;
+      top: 20px;
+      left: 10%;
+      right: 10%;
+      height: 4px;
+      background: #EEEEEE;
+      z-index: 1;
+    }
+    
+    .status-progress-bar {
+      position: absolute;
+      top: 20px;
+      left: 10%;
+      height: 4px;
+      background: var(--primary);
+      z-index: 2;
+      transition: width 0.5s ease;
+      width: 0%;
+    }
+
+    .step {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      width: 33.33%;
+    }
+
+    .step-icon {
+      width: 44px;
+      height: 44px;
+      background: #EEEEEE;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gray);
+      font-size: 1.2rem;
+      transition: var(--transition);
+      border: 4px solid var(--surface);
+    }
+
+    .step.active .step-icon {
+      background: var(--primary);
+      color: white;
+    }
+
+    .step.completed .step-icon {
+      background: var(--secondary);
+      color: white;
+    }
+
+    .step-label { font-size: 0.9rem; font-weight: 600; color: var(--gray); }
+    .step.active .step-label { color: var(--dark); }
+    .step.completed .step-label { color: var(--dark); }
+
+    .receipt {
+      margin-top: 2rem;
+      text-align: left;
+      background: var(--light);
+      padding: 1.5rem;
+      border-radius: var(--radius-sm);
+    }
+    
+    .receipt-title { font-weight: 700; margin-bottom: 1rem; border-bottom: 1px solid #DDD; padding-bottom: 0.5rem; }
+    .receipt-item { display: flex; justify-content: space-between; margin-bottom: 0.5rem; }
+    .receipt-total { display: flex; justify-content: space-between; margin-top: 1rem; font-weight: 800; font-size: 1.1rem; border-top: 1px dashed #DDD; padding-top: 1rem; }
+
+    .btn { display: inline-block; padding: 1rem 2rem; border-radius: var(--radius-sm); background: #EEEEEE; color: var(--dark); font-weight: 600; text-decoration: none; margin-top: 2rem; transition: var(--transition); }
+    .btn:hover { background: #DDDDDD; }
+
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="/" class="brand"><i class="fa-solid fa-utensils"></i> Savor</a>
+  </nav>
+
+  <div class="container">
+    <div class="tracking-card">
+      <div class="order-id" id="order-id-display">ORDER #...</div>
+      
+      <div class="eta-label" id="eta-label">Estimated Delivery By</div>
+      <div class="eta-display" id="eta-display">--:--</div>
+      
+      <div class="status-steps">
+        <div class="status-progress-bar" id="progress-bar"></div>
+        <div class="step" id="step-pending">
+          <div class="step-icon"><i class="fa-solid fa-clipboard-list"></i></div>
+          <div class="step-label">Placed</div>
+        </div>
+        <div class="step" id="step-accepted">
+          <div class="step-icon"><i class="fa-solid fa-fire-burner"></i></div>
+          <div class="step-label">Preparing</div>
+        </div>
+        <div class="step" id="step-completed">
+          <div class="step-icon"><i class="fa-solid fa-check-double"></i></div>
+          <div class="step-label">Ready</div>
+        </div>
+      </div>
+
+      <div class="receipt" id="receipt-container">
+        <div style="text-align:center;"><i class="fa-solid fa-spinner fa-spin"></i> Loading details...</div>
+      </div>
+
+      <a href="/" class="btn"><i class="fa-solid fa-arrow-left"></i> Back to Menu</a>
+    </div>
+  </div>
+
+  <script>
+    const orderId = window.location.pathname.split('/').pop();
+    
+    function updateProgress(status) {
+      const stepPending = document.getElementById('step-pending');
+      const stepAccepted = document.getElementById('step-accepted');
+      const stepCompleted = document.getElementById('step-completed');
+      const progressBar = document.getElementById('progress-bar');
+      
+      // Reset
+      stepPending.className = 'step';
+      stepAccepted.className = 'step';
+      stepCompleted.className = 'step';
+
+      if (status === 'pending') {
+        stepPending.classList.add('active');
+        progressBar.style.width = '0%';
+      } else if (status === 'accepted') {
+        stepPending.classList.add('completed');
+        stepAccepted.classList.add('active');
+        progressBar.style.width = '50%';
+      } else if (status === 'completed') {
+        stepPending.classList.add('completed');
+        stepAccepted.classList.add('completed');
+        stepCompleted.classList.add('active');
+        progressBar.style.width = '100%';
+        
+        document.getElementById('eta-label').innerText = 'Order Status';
+        document.getElementById('eta-display').innerText = 'Delivered!';
+        document.getElementById('eta-display').style.color = 'var(--secondary)';
+      }
+    }
+
+    function formatTime(dateString) {
+      if (!dateString) return '--:--';
+      const date = new Date(dateString);
+      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    async function fetchOrder() {
+      try {
+        const response = await fetch(`/api/orders/${orderId}`);
+        if (!response.ok) {
+          document.querySelector('.tracking-card').innerHTML = '<h2>Order Not Found</h2><p>Please check your link.</p><a href="/" class="btn">Back</a>';
+          return;
+        }
+        
+        const order = await response.json();
+        
+        // Update Header
+        document.getElementById('order-id-display').innerText = `ORDER #${order._id.substring(order._id.length - 6).toUpperCase()}`;
+        
+        // Update ETA (only if not completed)
+        if (order.status !== 'completed') {
+          if (order.estimatedDeliveryTime) {
+            document.getElementById('eta-display').innerText = formatTime(order.estimatedDeliveryTime);
+          } else {
+            document.getElementById('eta-display').innerText = 'Calculating...';
+          }
+        }
+        
+        // Update UI
+        updateProgress(order.status);
+
+        // Render Receipt once
+        const receiptContainer = document.getElementById('receipt-container');
+        if (receiptContainer.innerHTML.includes('Loading')) {
+          let itemsHtml = '';
+          order.items.forEach(i => {
+            const name = i.foodItem ? i.foodItem.name : "Deleted Item";
+            const price = i.foodItem ? i.foodItem.price : 0;
+            itemsHtml += `
+              <div class="receipt-item">
+                <span>${i.quantity}x ${name}</span>
+                <span>$${(i.quantity * price).toFixed(2)}</span>
+              </div>
+            `;
+          });
+          
+          receiptContainer.innerHTML = `
+            <div class="receipt-title">Order Details</div>
+            ${itemsHtml}
+            <div class="receipt-total">
+              <span>Total</span>
+              <span>$${order.totalAmount.toFixed(2)}</span>
+            </div>
+            <div style="margin-top: 1rem; font-size: 0.9rem; color: #666;">
+              <strong>Customer:</strong> ${order.customerName} <br>
+              <strong>Phone:</strong> ${order.customerPhone}
+            </div>
+          `;
+        }
+        
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // Fetch immediately, then every 5 seconds
+    fetchOrder();
+    setInterval(fetchOrder, 5000);
+  </script>
+</body>
+</html>
